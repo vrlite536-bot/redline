@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Redline: car spotter</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,600;1,800&family=Saira+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,600;1,700;1,800&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{
+  color-scheme:dark;
+  --ink:#080a0e;
+  --ink-2:#0d1118;
+  --panel:#121821;
+  --panel-2:#19212d;
+  --line:rgba(255,255,255,.09);
+  --line-strong:rgba(255,255,255,.16);
+  --holo:#ff4038;
+  --holo-bright:#ff6257;
+  --txt:#f5f4f0;
+  --muted:#9ba5b3;
+  --ice:#a9eaff;
+  --shadow:0 24px 80px rgba(0,0,0,.48);
+  --display:'Barlow Condensed',Impact,sans-serif;
+  --body:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--txt);font:500 15px var(--body),system-ui,sans-serif;letter-spacing:.01em}
+body:before{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+video,canvas#ar{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+video{z-index:0;background:radial-gradient(ellipse at 50% 45%,#202733 0%,#090c11 75%)}
+canvas#ar{z-index:1;pointer-events:none}
+h1,h2,h3,.big{font-family:var(--display);font-weight:800;letter-spacing:-.035em}
+h1,h2{font-style:italic;text-transform:uppercase}
+button{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:13px 22px;border:1px solid transparent;border-radius:13px;background:linear-gradient(135deg,#ff5148,var(--holo) 55%,#e92c27);box-shadow:0 10px 28px #ff40382b,inset 0 1px 0 #ffffff45;color:#fff;font:800 13px var(--body),system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:transform .2s ease,filter .2s ease,box-shadow .2s ease,border-color .2s ease}
+button:hover{filter:brightness(1.09);box-shadow:0 14px 34px #ff40383d,inset 0 1px 0 #ffffff55;transform:translateY(-1px)}
+button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+button:disabled{opacity:.68;cursor:progress;transform:none}
+button.ghost,.top button{background:rgba(15,20,28,.72);border:1px solid var(--line-strong);color:#e8ebef;box-shadow:inset 0 1px 0 #ffffff0c,0 8px 26px #0003;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+button.ghost:hover,.top button:hover{border-color:#ffffff38;background:rgba(31,39,51,.88);box-shadow:0 10px 30px #0005}
+.top{position:fixed;z-index:6;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 15px) clamp(16px,4vw,36px) 25px;background:linear-gradient(180deg,rgba(5,7,10,.88),rgba(5,7,10,.42) 68%,transparent);pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ff625766;border-radius:10px;background:linear-gradient(145deg,#ff40382b,#ff403808);color:var(--holo-bright);font:800 22px var(--display);font-style:italic;box-shadow:0 0 24px #ff40381c}
+.top h1{font-size:clamp(23px,5vw,29px);line-height:.9;letter-spacing:-.02em;text-shadow:0 3px 20px #0009}
+h1 i{color:var(--holo);font-style:italic}
+.top button{min-height:42px;padding:9px 14px;border-radius:12px;font-size:11px;letter-spacing:.1em}
+#n{display:grid;place-items:center;min-width:22px;height:22px;margin-left:1px;padding:0 6px;border-radius:7px;background:#ff403829;color:#ff817a;font-size:11px;letter-spacing:0;border:1px solid #ff51483d}
+#status{position:fixed;z-index:7;left:50%;bottom:calc(env(safe-area-inset-bottom) + 25px);translate:-50% 0;display:flex;align-items:center;gap:11px;max-width:calc(100vw - 28px);padding:12px 19px;border:1px solid #ffffff20;border-radius:999px;background:linear-gradient(180deg,rgba(18,24,33,.88),rgba(8,11,16,.91));box-shadow:0 12px 38px #0008,inset 0 1px 0 #ffffff12;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#edf1f5;font-size:12px;font-weight:700;letter-spacing:.055em;white-space:nowrap}
+#status:before{content:'';flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--holo);box-shadow:0 0 0 4px #ff40381f,0 0 14px #ff4038;animation:statusPulse 1.8s ease-in-out infinite}
+@keyframes statusPulse{50%{box-shadow:0 0 0 7px #ff40380c,0 0 18px #ff4038}}
+.sheet{position:fixed;z-index:10;inset:0;overflow:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 24px) clamp(18px,5vw,48px) calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:18px;transition:translate .52s cubic-bezier(.2,.9,.2,1),visibility .52s;scrollbar-width:thin;scrollbar-color:#ffffff27 transparent}
+.sheet::-webkit-scrollbar{width:7px}.sheet::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:9px}
+.off{translate:0 105%;visibility:hidden;pointer-events:none}
+#intro{z-index:12;align-items:center;justify-content:center;gap:clamp(15px,3.3vh,28px);overflow:hidden;text-align:center;padding:calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 40px);background:radial-gradient(ellipse at 50% 43%,rgba(107,27,25,.48),transparent 39%),radial-gradient(ellipse at 50% 100%,rgba(255,64,56,.12),transparent 48%),linear-gradient(145deg,#10141b 0%,#080a0e 58%,#120c10 100%)}
+#intro:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(transparent,black 22%,black 78%,transparent)}
+#intro:after{content:'';position:absolute;inset:12px;border:1px solid rgba(255,255,255,.055);border-radius:26px;pointer-events:none;box-shadow:inset 0 0 80px #0005}
+#intro>*{position:relative;z-index:1;width:min(100%,520px)}
+.eyebrow,.section-kicker,.reveal-kicker{display:flex;align-items:center;justify-content:center;gap:9px;color:#aab4c1;font-size:10px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#ff5148;box-shadow:0 0 12px #ff5148}
+.tach{width:min(66vw,300px);height:auto;margin:0 auto -2px;overflow:visible;filter:drop-shadow(0 10px 28px #ff40381c)}
+#intro h1{font-size:clamp(76px,16vw,112px);line-height:.79;letter-spacing:-.055em;text-shadow:0 10px 50px #0008}
+#intro p{max-width:390px;margin:0 auto;color:#bec6d0;font-size:clamp(13px,3.5vw,15px);line-height:1.75}
+.safety-note{display:flex;align-items:center;justify-content:center;gap:10px;max-width:420px;margin:2px auto 0;padding:11px 15px;border:1px solid #ffba6033;border-radius:12px;background:linear-gradient(90deg,#ffb84b0b,#ffb84b16,#ffb84b0b);color:#e9cda6;font-size:10px;font-weight:700;line-height:1.5;letter-spacing:.04em;text-align:left}
+.safety-note svg{flex:0 0 17px;color:#ffc16d}
+#start{width:min(100%,360px);min-height:58px;margin:2px auto 0;border-radius:15px;font-size:12px;letter-spacing:.16em}
+#start:after{content:'↗';font-size:17px;font-weight:500;line-height:0;transition:transform .2s}
+#start:hover:after{transform:translate(3px,-2px)}
+#garage{align-items:stretch;gap:22px;background:radial-gradient(ellipse at 88% 0%,#38201f66,transparent 35%),radial-gradient(ellipse at 0% 100%,#1b2b3c55,transparent 42%),linear-gradient(145deg,#0d1219,#080a0e 65%)}
+#garage:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(black,transparent 90%)}
+#garage>*{position:relative;width:min(100%,1040px);margin-inline:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.garage-heading{padding-top:clamp(20px,5vh,48px)}
+.garage-heading .section-kicker{justify-content:flex-start;margin-bottom:7px;color:#ff8983}
+.garage-heading h2{font-size:clamp(42px,8vw,64px);line-height:.92}
+#close{min-height:43px;padding:10px 13px;font-size:10px;letter-spacing:.09em}
+.garage-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat-card{position:relative;overflow:hidden;padding:15px 17px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(29,38,51,.86),rgba(15,20,28,.88));box-shadow:0 12px 30px #0002,inset 0 1px 0 #ffffff0a}
+.stat-card:after{content:'';position:absolute;width:90px;height:90px;right:-28px;top:-42px;border-radius:50%;background:#ff40381a;filter:blur(1px)}
+.stat-card span{display:block;color:#9da8b7;font-size:9px;font-weight:800;letter-spacing:.19em;text-transform:uppercase}
+.stat-card strong{display:block;margin-top:3px;color:#fff;font:800 32px/.95 var(--display);letter-spacing:-.02em}
+.stat-card strong.points{color:#ff6961}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
+.card{--r:var(--holo);position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--r) 76%,white 8%);border-radius:18px;padding:1px;background:linear-gradient(145deg,color-mix(in srgb,var(--r) 82%,white 18%),#353d49 48%,color-mix(in srgb,var(--r) 64%,#080a0e));box-shadow:0 15px 42px #0007,0 0 22px color-mix(in srgb,var(--r) 14%,transparent);transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-4px);box-shadow:0 22px 50px #0009,0 0 30px color-mix(in srgb,var(--r) 24%,transparent)}
+.card img{position:relative;z-index:0;display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#202733;border-radius:16px 16px 0 0}
+.card div{position:relative;z-index:1;min-height:76px;padding:14px 14px 13px;background:linear-gradient(180deg,#151b24,#10151d);border-radius:0 0 16px 16px}
+.card b{display:block;width:fit-content;max-width:100%;margin-bottom:8px;padding:3px 9px;border:1px solid #ffffff18;border-radius:6px;background:#f3f2ef;color:#12161d;font:italic 800 17px/1.1 var(--display);letter-spacing:.035em;text-transform:uppercase;overflow-wrap:anywhere}
+.card small{display:flex;align-items:center;gap:7px;color:var(--r);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.card small:before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.card:after{content:'';position:absolute;z-index:2;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,#0000 35%,#fff5 47%,#a9eaff22 53%,#0000 65%) 0 0/300% 100%;opacity:.18;animation:foil 7s linear infinite}
+@keyframes foil{from{background-position:100% 0}to{background-position:-50% 0}}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:250px;padding:32px 22px;border:1px dashed #ffffff24;border-radius:20px;background:linear-gradient(145deg,#ffffff06,#ffffff02);text-align:center}
+.empty-state svg{width:48px;height:48px;color:#ff645d;opacity:.86}
+.empty-state strong{font:800 23px var(--display);font-style:italic;text-transform:uppercase;letter-spacing:.02em}
+.empty-state span{max-width:280px;color:#929eac;font-size:12px;line-height:1.7}
+#reveal{z-index:15;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);background:radial-gradient(ellipse at 50% 42%,#68201f77,transparent 50%),rgba(3,5,8,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.reveal-panel{width:min(100%,410px);display:flex;flex-direction:column;align-items:stretch;gap:13px;padding:clamp(17px,4vw,24px);border:1px solid #ffffff1b;border-radius:25px;background:linear-gradient(145deg,rgba(27,34,45,.96),rgba(10,14,20,.98));box-shadow:0 30px 100px #000b,inset 0 1px 0 #ffffff15}
+.reveal-kicker{color:#ff8983;justify-content:center;font-size:9px}
+#reveal h2{font-size:clamp(34px,8vw,48px);line-height:.95;text-align:center}
+#rcard{width:100%;perspective:1000px}
+#reveal .card{width:100%;border-radius:18px;animation:flip .8s cubic-bezier(.2,1.3,.4,1);box-shadow:0 0 58px -8px var(--r),0 18px 34px #0008}
+#reveal .card img{aspect-ratio:16/10;border-radius:17px 17px 0 0}
+#reveal .card div{min-height:80px}
+@keyframes flip{from{transform:perspective(900px) rotateY(100deg) scale(.72);opacity:0}}
+.name-label{color:#aab4c1;font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+input{width:100%;min-height:52px;padding:14px 17px;border:1px solid #ffffff22;border-radius:12px;background:#080d14;color:var(--txt);font:600 14px var(--body),system-ui,sans-serif;box-shadow:inset 0 2px 8px #0005;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#707d8d}
+input:focus{border-color:#ff645d88;box-shadow:0 0 0 4px #ff403817,inset 0 2px 8px #0005}
+.reveal-actions{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:2px}
+.reveal-actions button{width:100%;min-height:48px;padding:11px 12px;font-size:10px;letter-spacing:.09em}
+#reveal .ghost{background:#ffffff08}
+#reveal .card{position:relative;transform:perspective(900px) rotateX(var(--x,0deg)) rotateY(var(--y,0deg));touch-action:pan-y}
+@media(min-width:700px){
+  #intro{gap:20px}
+  .tach{width:270px}
+  #intro p{font-size:15px}
+  .garage-stats{grid-template-columns:repeat(2,minmax(170px,230px));}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+  #garage{padding-left:max(38px,calc((100vw - 1120px)/2));padding-right:max(38px,calc((100vw - 1120px)/2))}
+}
+@media(max-height:700px){
+  #intro{gap:12px;padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:calc(env(safe-area-inset-bottom) + 18px)}
+  .tach{width:min(45vw,205px)}
+  #intro h1{font-size:clamp(62px,13vw,88px)}
+  #intro p{font-size:12px;line-height:1.55}
+  .safety-note{font-size:9px;padding:8px 12px}
+  #start{min-height:50px}
+}
+@media(max-width:390px){
+  .top{padding-left:14px;padding-right:14px}
+  .brand{gap:8px}.brand-mark{width:30px;height:30px}
+  .top h1{font-size:24px}
+  .sheet{padding-left:15px;padding-right:15px}
+  #reveal{padding-left:14px;padding-right:14px}
+  .reveal-panel{padding:16px;border-radius:20px}
+  .reveal-actions{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+</style></head><body>
+<video id="v" playsinline muted></video><canvas id="ar"></canvas>
+<div class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">R</span><h1>Red<i>line</i></h1></div><button id="open"><span>Garage</span><span id="n">0</span></button></div>
+<div id="status" role="status">Point at a car</div>
+
+<section id="garage" class="sheet off" aria-label="Your car collection">
+ <div class="row garage-heading"><div><div class="section-kicker">Collection / 01</div><h2>Your garage</h2></div><button class="ghost" id="close">← &nbsp; Back to camera</button></div>
+ <div class="garage-stats">
+  <div class="stat-card"><span>Total score</span><strong class="points" id="score">0</strong></div>
+  <div class="stat-card"><span>Cars collected</span><strong id="garage-count">0</strong></div>
+ </div>
+ <div class="grid" id="grid"></div>
+</section>
+<section id="reveal" class="sheet off" aria-label="New car found">
+ <div class="reveal-panel">
+  <div class="reveal-kicker"><span class="live-dot"></span> Scan complete / New find</div>
+  <h2 id="rtitle"></h2><div id="rcard"></div>
+  <label class="name-label" for="name">Give this find a name</label>
+  <input id="name" maxlength="40" placeholder="e.g. Mazda MX-5" autocomplete="off" aria-label="Car name">
+  <div class="reveal-actions"><button id="keep">Add to garage&nbsp; ↗</button><button class="ghost" id="skip">Discard</button></div>
+ </div>
+</section>
+<section id="intro" class="sheet">
+ <div class="eyebrow"><span class="live-dot"></span> Street finds / Collect your legends</div>
+ <svg class="tach" viewBox="0 0 200 180" aria-hidden="true"><path d="M35 100A65 65 0 0 1 165 100" fill="none" stroke="#ffffff18" stroke-width="2"/><path d="M100 18v14" stroke="#f4f1ea" stroke-width="3" transform="rotate(-130 100 100)"/><path d="M100 18v8" stroke="#f4f1ea" stroke-width="3" transform="rotate(-104 100 100)"/><path d="M100 18v14" stroke="#f4f1ea" stroke-width="3" transform="rotate(-78 100 100)"/><path d="M100 18v8" stroke="#f4f1ea" stroke-width="3" transform="rotate(-52 100 100)"/><path d="M100 18v14" stroke="#f4f1ea" stroke-width="3" transform="rotate(-26 100 100)"/><path d="M100 18v8" stroke="#f4f1ea" stroke-width="3" transform="rotate(0 100 100)"/><path d="M100 18v14" stroke="#f4f1ea" stroke-width="3" transform="rotate(26 100 100)"/><path d="M100 18v8" stroke="#ff6257" stroke-width="3" transform="rotate(52 100 100)"/><path d="M100 18v14" stroke="#ff6257" stroke-width="3" transform="rotate(78 100 100)"/><path d="M100 18v8" stroke="#ff6257" stroke-width="3" transform="rotate(104 100 100)"/><path d="M100 18v14" stroke="#ff6257" stroke-width="3" transform="rotate(130 100 100)"/><path class="needle" d="M97 112L100 28l3 84z" fill="#ff4038"/><circle cx="100" cy="100" r="12" fill="#f4f1ea"/><circle cx="100" cy="100" r="5" fill="#ff4038"/></svg>
+ <h1>Red<i>line</i></h1>
+ <p>Spot cars out in the world. Hold a vehicle in frame until the scanner locks, then add your find to a growing personal collection.</p>
+ <div class="safety-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 19a1.4 1.4 0 0 0 1.2 2h16a1.4 1.4 0 0 0 1.2-2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span>Scan only from a safe, stationary place. Never use the camera while driving or near moving traffic.</span></div>
+ <button id="start">Start scanning</button>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),cv=$('ar'),g=cv.getContext('2d');
+let cars=[];try{cars=JSON.parse(localStorage.curbside||'[]')}catch(e){}
+let model,target,box,lock=0,seen=0,last=0,pending,blocked,sparks=[],flash=0,ac;
+
+function beep(f,d=.08,delay=0){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+delay;
+ o.frequency.value=f;a.gain.setValueAtTime(.12,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
+
+$('start').onclick=async()=>{
+ const b=$('start');ac=new (window.AudioContext||window.webkitAudioContext)();b.textContent='Warming up the scanner…';b.disabled=true;
+ try{
+  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+  await v.play();
+  model=model||await cocoSsd.load({base:'lite_mobilenet_v2'});
+  $('intro').classList.add('off');detect();
+ }catch(e){b.disabled=false;b.textContent=e.name==='NotAllowedError'?'Allow camera access, then tap again':'Couldn’t start. Check HTTPS and connection, then retry'}
+};
+
+async function detect(){
+ if(!document.hidden&&pending==null&&$('garage').classList.contains('off')&&v.videoWidth){
+  try{
+   const found=(await model.detect(v,8,.5)).filter(p=>['car','truck','bus','motorcycle'].includes(p.class));
+   // prefer big, central vehicles
+   const rank=p=>{const[x,y,w,h]=p.bbox;return w*h/(1+3*Math.hypot(x+w/2-v.videoWidth/2,y+h/2-v.videoHeight/2)/v.videoWidth)};
+   const best=found.sort((a,b)=>rank(b)-rank(a))[0];
+   if(best){if(!target||iou(best.bbox,target.bbox)<.25){lock=0;beep(520)}target=best;seen=performance.now()}
+  }catch(e){}
+ }
+ setTimeout(detect,90);
+}
+function iou(a,b){const w=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])),h=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));return w*h/(a[2]*a[3]+b[2]*b[3]-w*h)}
+
+function line(pts,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()}
+function frame(t){
+ const dt=Math.min(50,t-last);last=t;
+ const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;
+ if(cv.width!==Math.round(W*d)){cv.width=W*d}if(cv.height!==Math.round(H*d)){cv.height=H*d}
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+ if(target&&t-seen>600){target=box=blocked=null;lock=0}
+ const busy=pending!=null;
+ if(target&&!busy){
+  const s=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*s)/2,oy=(H-v.videoHeight*s)/2,[bx,by,bw,bh]=target.bbox;
+  const goal=[bx*s+ox,by*s+oy,bw*s,bh*s];
+  box=box?box.map((n,i)=>n+(goal[i]-n)*.22):[goal[0]-60,goal[1]-60,goal[2]+120,goal[3]+120];
+  const[x,y,w,h]=box,cx=x+w/2,old=blocked&&iou(target.bbox,blocked)>.3;
+  const big=bw*bh>v.videoWidth*v.videoHeight*.06;
+  const before=lock;lock=old||!big?0:Math.min(1,lock+dt/1800);
+  if((lock*5|0)>(before*5|0))beep(600+lock*700,.05);
+  const c=lock>.75?'#ff4038':'#ffffff',red='#ff4038';
+  // spotlight: dim everything but the car
+  g.fillStyle=`rgba(5,5,8,${.2+lock*.4})`;g.beginPath();g.rect(0,0,W,H);g.roundRect(x,y,w,h,24);g.fill('evenodd');
+  // turntable under the car
+  const gy=y+h,rx=w*.64,ry=rx*.2;
+  const glow=g.createRadialGradient(cx,gy,0,cx,gy,rx);glow.addColorStop(0,'#ff403866');glow.addColorStop(1,'#ff403800');
+  g.save();g.translate(cx,gy);g.scale(1,.2);g.translate(-cx,-gy);g.fillStyle=glow;g.beginPath();g.arc(cx,gy,rx,0,6.283);g.fill();g.restore();
+  for(let i=0;i<36;i++){const a=i*.1745+t*.0007,p=m=>[cx+Math.cos(a)*rx*m,gy+Math.sin(a)*ry*m];line([p(1),p(i%3?1.08:1.18)],i%3?'#ffffffaa':red,i%3?2:4)}
+  // slanted brackets
+  g.shadowColor=red;g.shadowBlur=14;
+  const L=Math.min(w,h)*.22,o=12*(1-lock);
+  [[x-o,y-o,1,1],[x+w+o,y-o,-1,1],[x-o,y+h+o,1,-1],[x+w+o,y+h+o,-1,-1]].forEach(([px,py,a,b])=>{line([[px+a*L,py],[px+a*10,py],[px,py+b*10],[px,py+b*L]],c,5);line([[px+a*14,py+b*9],[px+a*L*.7,py+b*9]],red,2)});
+  // light sweep
+  const sx=x+w*((t/1100)%1),gr=g.createLinearGradient(sx-70,0,sx,0);
+  gr.addColorStop(0,'#ffffff00');gr.addColorStop(1,'#ffffff55');g.fillStyle=gr;g.fillRect(Math.max(x,sx-70),y,sx-Math.max(x,sx-70),h);
+  // rev counter lock gauge
+  const ly=Math.max(170,y-48),A=2.36,S=4.71,rev=Math.min(1,lock+(lock>.05?Math.sin(t/35)*.012:0));
+  g.shadowBlur=0;g.fillStyle='#101114dd';g.beginPath();g.arc(cx,ly,42,0,6.283);g.fill();
+  for(let i=0;i<=10;i++){const a=A+S*i/10,p=r=>[cx+Math.cos(a)*r,ly+Math.sin(a)*r];line([p(30),p(38)],i>7?red:'#fff',2)}
+  g.beginPath();g.arc(cx,ly,34,A,A+S*rev);g.strokeStyle=red;g.lineWidth=4;g.stroke();
+  line([[cx,ly],[cx+Math.cos(A+S*rev)*33,ly+Math.sin(A+S*rev)*33]],red,3);
+  g.fillStyle='#fff';g.textAlign='center';g.font="italic 800 17px 'Saira Condensed',sans-serif";g.fillText(Math.round(lock*100),cx,ly+28);
+  // shift lights
+  const n=12,sw=Math.min(24,(W-40)/n),blink=lock>.9&&(t/70&1);
+  for(let i=0;i<n;i++){g.fillStyle=blink?'#3da5ff':i<lock*n?(i<5?'#3ddc84':i<9?'#ffb627':red):'#ffffff26';g.beginPath();g.arc((W-sw*n)/2+sw*(i+.5),96,sw*.3,0,6.283);g.fill()}
+  $('status').textContent=old?'Already scanned, find another':!big?'Move closer':'Locking on, hold steady';
+  if(lock>=1)capture();
+ }else $('status').textContent='Point at a car';
+ sparks=sparks.filter(p=>(p.life-=dt/900)>0);
+ sparks.forEach(p=>{p.x+=p.dx*dt;p.y+=(p.dy+=.0012*dt)*dt;g.globalAlpha=p.life;g.fillStyle=p.c;g.fillRect(p.x,p.y,6,6)});
+ g.globalAlpha=1;
+ if(flash>0){g.fillStyle=`rgba(255,255,255,${flash})`;g.fillRect(0,0,W,H);flash-=dt/300}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function paint(src){ // rough paint colour from the middle of the car
+ const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');
+ x.drawImage(src,src.width*.3,src.height*.4,src.width*.4,src.height*.3,0,0,1,1);
+ const[r,gr,b]=x.getImageData(0,0,1,1).data,max=Math.max(r,gr,b),df=max-Math.min(r,gr,b);
+ if(df<35)return max<75?'black':max>175?'white':'silver';
+ const h=((max===r?(gr-b)/df:max===gr?2+(b-r)/df:4+(r-gr)/df)*60+360)%360;
+ return h<15||h>=330?'red':h<45?'orange':h<70?'yellow':h<170?'green':h<260?'blue':'purple';
+}
+const TIERS={Common:['#aab2bd',10],Uncommon:['#3ddc84',25],Rare:['#3da5ff',60],Legendary:['#ffb627',150]};
+function capture(){
+ const[x,y,w,h]=target.bbox,c=document.createElement('canvas'),k=Math.min(1,480/w);
+ c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);
+ const col=paint(c),type=target.class;
+ const tier=['purple','orange'].includes(col)?'Legendary':['yellow','green'].includes(col)?'Rare':col==='red'||col==='blue'||type!=='car'?'Uncommon':'Common';
+ pending={img:c.toDataURL('image/jpeg',.7),type,col,tier,date:Date.now()};
+ blocked=target.bbox;lock=0;flash=.9;navigator.vibrate?.([40,50,90]);
+ [660,880,1320].forEach((f,i)=>beep(f,.25,i*.09));
+ for(let i=0;i<70;i++){const a=Math.random()*6.283,s=.1+Math.random()*.5;sparks.push({x:box[0]+box[2]/2,y:box[1]+box[3]/2,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:1,c:i%2?TIERS[tier][0]:'#fff'})}
+ setTimeout(()=>{$('rtitle').textContent=tier+' find!';$('rcard').innerHTML=card(pending);$('name').value='';$('reveal').classList.remove('off')},450);
+}
+const esc=s=>s.replace(/[&<>"]/g,m=>'&#'+m.charCodeAt(0)+';');
+function card(c){return `<article class="card" style="--r:${TIERS[c.tier][0]}"><img src="${c.img}" alt=""><div><b>${esc(c.name||c.col+' '+c.type)}</b><small>${c.tier}, ${TIERS[c.tier][1]} points</small></div></article>`}
+function render(){
+ $('n').textContent=cars.length;
+ $('garage-count').textContent=cars.length;
+ $('score').textContent=cars.reduce((a,c)=>a+TIERS[c.tier][1],0).toLocaleString();
+ $('grid').innerHTML=cars.map(card).join('')||'<div class="empty-state"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 29h32l-3-10a4 4 0 0 0-3.8-2.8H15A4 4 0 0 0 11.2 19L8 29Z"/><path d="M6 29h36v8H6zM12 37v3m24-3v3M14 29l3-7h14l3 7"/><circle cx="14" cy="33" r="2"/><circle cx="34" cy="33" r="2"/></svg><strong>Your garage is waiting</strong><span>Your first street find is one scan away. Head back to the camera and lock onto a vehicle when it is safe to do so.</span></div>';
+}
+function close(){$('reveal').classList.add('off');$('name').blur();pending=null;target=box=null}
+$('keep').onclick=()=>{if(!pending)return;pending.name=$('name').value.trim();cars.unshift(pending);
+ try{localStorage.curbside=JSON.stringify(cars)}catch(e){alert('Storage is full. This car will be lost when you close the page.')}
+ render();close();beep(990,.15)};
+$('skip').onclick=close;
+$('open').onclick=()=>$('garage').classList.remove('off');
+$('close').onclick=()=>$('garage').classList.add('off');
+render();
+$('rcard').onpointermove=e=>{const c=$('rcard').firstChild,r=c.getBoundingClientRect();c.style.animationName='none';c.style.setProperty('--y',((e.clientX-r.left)/r.width-.5)*24+'deg');c.style.setProperty('--x',(.5-(e.clientY-r.top)/r.height)*24+'deg')};
+</script></body></html>
